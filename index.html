@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Engineer roles at BrowserStack</title>
+<meta name="description" content="Join the Customer Engineering team at BrowserStack. Remote across India. Record a short video and apply in about 10 minutes.">
+<meta property="og:title" content="Customer Engineer roles at BrowserStack">
+<meta property="og:description" content="Remote across India. Record a short video and apply in about 10 minutes.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/poster.jpg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="brand">
+    <div class="logo"><span class="logo-mark" aria-hidden="true"></span> BrowserStack</div>
+    <span class="badge">Customer Engineering · Remote, India</span>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">We're hiring remote positions across India</div>
+    <h1>Join the Customer Engineering team at BrowserStack</h1>
+    <p>Solve real technical problems for engineering teams around the world, and help them succeed with our products.</p>
+  </section>
+
+  <div class="main-grid">
+    <div class="intro-video">
+      <video controls playsinline preload="metadata" poster="assets/poster.jpg">
+        <source src="assets/intro.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <aside class="card apply-card">
+      <h2>Apply in 3 steps</h2>
+      <p class="sub">About 10 minutes in total.</p>
+      <ol class="steps">
+        <li>
+          <span class="num">1</span>
+          <div>
+            <div class="t">Read the job description</div>
+            <div class="d">What the role involves at each level, and who it's for.</div>
+            <a class="btn ghost" data-link="jd" target="_blank" rel="noopener">View job description</a>
+          </div>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <div>
+            <div class="t">Record a 2-minute video</div>
+            <div class="d">Answer one question. Record it right here on this page.</div>
+            <a class="btn ghost" href="#record">Record my video</a>
+          </div>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <div>
+            <div class="t">Fill in the application form</div>
+            <div class="d">Use the same email address you used for your video.</div>
+            <a class="btn primary" data-link="form" target="_blank" rel="noopener">Fill the application form</a>
+          </div>
+        </li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<section class="band soft" id="record">
+  <div class="wrap record-grid">
+    <div class="prompt-col">
+      <h3>Your video question</h3>
+      <p class="lead">Introduce yourself in about 30 seconds, then answer:</p>
+      <blockquote class="prompt">Tell us about a technical problem you solved. Explain it so someone non-technical would understand.</blockquote>
+      <ul class="hints">
+        <li>What went wrong, and how you worked out the cause</li>
+        <li>What you changed, and how you knew it worked</li>
+        <li>Any project counts. No slides or script needed.</li>
+      </ul>
+      <p class="tips"><b>Tips:</b> find a quiet spot with light in front of you, and look at the camera. You can watch your video and record again before you send it.</p>
+    </div>
+
+    <div class="card recorder" id="recorder">
+      <form id="videoForm" novalidate>
+        <div class="fields">
+          <label>Your name
+            <input id="name" name="name" autocomplete="name" required maxlength="100">
+          </label>
+          <label>Your email
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
+          </label>
+          <!-- Left empty by people; bots fill it. -->
+          <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="stage">
+          <video id="preview" playsinline muted></video>
+          <div class="stage-empty" id="stageEmpty">
+            <p>Your camera preview will show here.</p>
+            <button type="button" class="btn primary" id="cameraBtn">Turn on camera</button>
+          </div>
+          <div class="rec-badge" id="recBadge" hidden><span class="dot"></span><span id="timer">0:00</span> / <span id="maxTime">2:00</span></div>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn primary" id="recordBtn" hidden>Start recording</button>
+          <button type="button" class="btn danger" id="stopBtn" hidden>Stop</button>
+          <button type="button" class="btn ghost" id="retakeBtn" hidden>Record again</button>
+        </div>
+
+        <p class="alt">Camera not working? <label class="link" for="fileInput">Upload a video file instead</label> (up to <span id="maxMb">30</span> MB).
+          <input id="fileInput" type="file" accept="video/*" capture="user" hidden>
+        </p>
+
+        <label class="consent">
+          <input type="checkbox" id="consent" required>
+          <span>I agree to BrowserStack storing my video and details for recruitment, as described in the <a href="https://www.browserstack.com/privacy" target="_blank" rel="noopener">privacy notice</a>.</span>
+        </label>
+
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+        <div class="progress" id="progress" hidden><div id="progressBar"></div></div>
+
+        <button type="submit" class="btn primary wide" id="sendBtn" disabled>Send my video</button>
+      </form>
+
+      <div class="done" id="done" hidden>
+        <div class="tick" aria-hidden="true">✓</div>
+        <h4>Video received. Thank you!</h4>
+        <p>Last step: fill in the application form with the same email address.</p>
+        <a class="btn primary" data-link="form" id="doneFormLink" target="_blank" rel="noopener">Fill the application form</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h3>How hiring works</h3>
+    <p class="lead">Four short steps, all online. We aim to keep things quick.</p>
+    <div class="grid4 rounds">
+      <div class="card"><b>Online quiz</b><span>A 30-minute quiz you take online, whenever suits you.</span></div>
+      <div class="card"><b>Live build</b><span>Build and deploy a small app on a video call while we chat. AI tools are allowed; we care about how you think.</span></div>
+      <div class="card"><b>Technical interview</b><span>A conversation about how you debug problems, how the web and networks work, and what drives you.</span></div>
+      <div class="card"><b>Culture conversation</b><span>A 30-minute chat with our people team about how you like to work.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band soft">
+  <div class="wrap">
+    <h3>Why BrowserStack</h3>
+    <div class="grid4 why">
+      <div class="card"><b>Real impact</b><span>Work with engineering teams at 50K+ customers, from startups to the world's biggest brands.</span></div>
+      <div class="card"><b>Learn fast, with support</b><span>Structured onboarding, a mentor from day one, and a bootcamp before you take your first customer.</span></div>
+      <div class="card"><b>Room to grow</b><span>A team where your ideas and contributions drive real change.</span></div>
+      <div class="card"><b>Culture</b><span>An inclusive, dynamic, fast-paced place that values creativity and collaboration.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h3>Questions</h3>
+    <details>
+      <summary>Where will I work from?</summary>
+      <p>Anywhere in India. The role is remote: you work from home, so you need a quiet place to work and a reliable internet connection for customer video calls. Every interview round is online too.</p>
+    </details>
+    <details>
+      <summary>Which browsers can record?</summary>
+      <p>Recent Chrome, Edge, Firefox and Safari, on a computer or phone. If recording doesn't start, allow camera and microphone access in your browser's site settings, or upload a video file instead.</p>
+    </details>
+    <details>
+      <summary>Can I record again?</summary>
+      <p>Yes. Watch your video before sending it and record again as many times as you like. Only the video you send reaches us.</p>
+    </details>
+    <details>
+      <summary>Can I use AI tools in the live build round?</summary>
+      <p>Yes. We want to see how you approach and debug a problem, and AI tools are part of how engineers work today.</p>
+    </details>
+    <details>
+      <summary>Who sees my video?</summary>
+      <p>Only the BrowserStack hiring team. We use it for this application only.</p>
+    </details>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>BrowserStack is an equal-opportunity employer. We welcome applicants of every background and do not discriminate on any protected characteristic.</p>
+  <p>We use your details only for recruitment. Read our <a href="https://www.browserstack.com/privacy" target="_blank" rel="noopener">privacy notice</a>.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
