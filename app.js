@@ -23,6 +23,7 @@
   var startedAt = 0;
   var video = null; // { blob, mimeType, seconds, source }
   var sending = false;
+  var frameCanvas = null; // a still from the video, used for the email thumbnail
 
   // ---------- Links ----------
   document.querySelectorAll('[data-link="jd"]').forEach(function (a) { a.href = cfg.JD_URL || '#'; });
@@ -75,6 +76,63 @@
 
   function refreshSend() {
     els.sendBtn.disabled = sending || !video;
+  }
+
+  // ---------- Email thumbnail ----------
+  function grabFrame(el) {
+    try {
+      if (!el || !el.videoWidth) return null;
+      var c = document.createElement('canvas');
+      c.width = 640;
+      c.height = Math.round(640 * el.videoHeight / el.videoWidth);
+      c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
+      return c;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // The frame with a play button and the length drawn on it, as base64 JPEG ('' if there is no frame).
+  function makeThumb(seconds) {
+    if (!frameCanvas) return '';
+    try {
+      var c = document.createElement('canvas');
+      c.width = frameCanvas.width;
+      c.height = frameCanvas.height;
+      var g = c.getContext('2d');
+      var w = c.width, h = c.height;
+      g.drawImage(frameCanvas, 0, 0);
+      g.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      g.fillRect(0, 0, w, h);
+
+      var r = Math.round(h * 0.14);
+      g.beginPath();
+      g.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      g.fill();
+      g.beginPath();
+      g.moveTo(w / 2 - r * 0.32, h / 2 - r * 0.45);
+      g.lineTo(w / 2 - r * 0.32, h / 2 + r * 0.45);
+      g.lineTo(w / 2 + r * 0.5, h / 2);
+      g.closePath();
+      g.fillStyle = '#001743';
+      g.fill();
+
+      if (seconds) {
+        var label = clock(seconds);
+        g.font = 'bold 22px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+        var tw = g.measureText(label).width;
+        g.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        g.fillRect(w - tw - 28, h - 44, tw + 16, 32);
+        g.fillStyle = '#fff';
+        g.textBaseline = 'middle';
+        g.fillText(label, w - tw - 20, h - 28);
+      }
+      var url = c.toDataURL('image/jpeg', 0.82);
+      return url.slice(url.indexOf(',') + 1);
+    } catch (e) {
+      return '';
+    }
   }
 
   function stopCamera() {
@@ -146,6 +204,10 @@
     recorder.onstop = finishRecording;
     recorder.start(1000);
     startedAt = Date.now();
+    frameCanvas = null;
+    setTimeout(function () {
+      if (recorder && recorder.state === 'recording') frameCanvas = grabFrame(els.preview);
+    }, 2000);
     els.timer.textContent = '0:00';
     show(els.recBadge, true);
     show(els.recordBtn, false);
@@ -171,6 +233,7 @@
     show(els.recBadge, false);
     show(els.stopBtn, false);
     show(els.retakeBtn, true);
+    if (!frameCanvas) frameCanvas = grabFrame(els.preview); // stopped within 2 seconds
     stopCamera();
 
     if (blob.size > MAX_BYTES) {
@@ -190,6 +253,7 @@
 
   els.retakeBtn.addEventListener('click', function () {
     video = null;
+    frameCanvas = null;
     refreshSend();
     show(els.retakeBtn, false);
     say('');
@@ -217,13 +281,25 @@
     if (recorder && recorder.state !== 'inactive') stopRecording();
     stopCamera();
 
+    frameCanvas = null;
     var probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.onloadedmetadata = function () { accept(isFinite(probe.duration) ? probe.duration : 0); };
+    var accepted = false;
+    probe.preload = 'auto';
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.onloadedmetadata = function () {
+      var d = isFinite(probe.duration) ? probe.duration : 0;
+      // Seek a little way in for the thumbnail; give up on the thumbnail after 3 seconds.
+      probe.onseeked = function () { frameCanvas = grabFrame(probe); accept(d); };
+      setTimeout(function () { accept(d); }, 3000);
+      try { probe.currentTime = Math.min(1, d ? d / 2 : 0.1); } catch (e) { accept(d); }
+    };
     probe.onerror = function () { accept(0); };
     probe.src = URL.createObjectURL(file);
 
     function accept(seconds) {
+      if (accepted) return;
+      accepted = true;
       URL.revokeObjectURL(probe.src);
       if (seconds > MAX_SECONDS + 10) {
         say('That video is ' + clock(seconds) + ' long. Please keep it to ' + clock(MAX_SECONDS) + ' or less.', 'error');
@@ -271,6 +347,7 @@
         durationSec: video.seconds,
         mimeType: video.mimeType || 'video/webm',
         userAgent: navigator.userAgent,
+        thumb: makeThumb(video.seconds),
         data: dataUrl.slice(dataUrl.indexOf(',') + 1)
       });
       upload(payload, email);
