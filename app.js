@@ -281,19 +281,14 @@
   function upload(payload, email) {
     var xhr = new XMLHttpRequest();
     xhr.open('POST', cfg.APPS_SCRIPT_URL);
-    // A plain-text body keeps this a "simple" request, which Apps Script accepts from another site.
+    // Apps Script cannot answer a CORS preflight, so this must stay a "simple" request:
+    // a plain-text body, no custom headers, and NO xhr.upload listeners (any listener there forces a preflight).
+    // That is why the bar below is an animation, not real upload progress.
     xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
     show(els.progress, true);
-    els.progressBar.style.width = '0%';
-    say('Sending your video… please keep this page open.', 'info');
+    els.progress.classList.add('indeterminate');
+    say('Sending your video… this can take up to a minute. Please keep this page open.', 'info');
 
-    xhr.upload.onprogress = function (e) {
-      if (e.lengthComputable) els.progressBar.style.width = Math.round(e.loaded / e.total * 95) + '%';
-    };
-    xhr.upload.onload = function () {
-      els.progressBar.style.width = '95%';
-      say('Saving your video…', 'info');
-    };
     xhr.onload = function () {
       var res = null;
       try { res = JSON.parse(xhr.responseText); } catch (err) { res = null; }
