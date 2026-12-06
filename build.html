@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Submit your app build · BrowserStack Customer Engineering</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="brand">
+    <a href="./"><img class="logo" src="assets/logo.png" alt="BrowserStack" width="210" height="36"></a>
+    <span class="badge">Customer Engineering · Remote, India</span>
+  </header>
+
+  <main class="build-page">
+    <section class="hero">
+      <div class="eyebrow">Live build round</div>
+      <h1>Submit your app</h1>
+      <p>Send us the link to your deployed app. Use the email address you applied with.</p>
+    </section>
+
+    <div class="card recorder">
+      <form id="buildForm" novalidate>
+        <div class="fields">
+          <label>Your name
+            <input id="name" name="name" autocomplete="name" required maxlength="100">
+          </label>
+          <label>Your email
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
+          </label>
+          <label class="full">Link to your live app
+            <input id="appUrl" name="appUrl" type="url" inputmode="url" placeholder="https://" required maxlength="500">
+          </label>
+          <label class="full">Link to your code <span class="opt">(optional, e.g. GitHub)</span>
+            <input id="codeUrl" name="codeUrl" type="url" inputmode="url" placeholder="https://" maxlength="500">
+          </label>
+          <label class="full">Anything we should know? <span class="opt">(optional)</span>
+            <textarea id="notes" name="notes" maxlength="1500" placeholder="For example: a test login, or what you would build next."></textarea>
+          </label>
+          <!-- Left empty by people; bots fill it. -->
+          <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <p class="alt">Make sure the app opens for anyone with the link, without signing in to your account.</p>
+
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+        <div class="progress indeterminate" id="progress" hidden><div></div></div>
+
+        <button type="submit" class="btn primary wide" id="sendBtn">Submit my app</button>
+      </form>
+
+      <div class="done" id="done" hidden>
+        <div class="tick" aria-hidden="true">✓</div>
+        <h4>App received. Thank you!</h4>
+        <p id="doneNote">The panel will review it before your next conversation.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="config.js?v=2"></script>
+<script src="build.js?v=1"></script>
+</body>
+</html>

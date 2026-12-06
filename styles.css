@@ -91,10 +91,16 @@ section h3 { font-size: 24px; margin: 0 0 6px; color: var(--navy); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } }
 .fields label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.fields input {
+.fields input, .fields textarea {
   font: inherit; font-size: 15px; padding: 9px 11px; border: 1px solid #c9d2e0; border-radius: 8px; color: var(--ink);
 }
-.fields input:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+.fields textarea { resize: vertical; min-height: 84px; }
+.fields input:focus, .fields textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+.fields .full { grid-column: 1 / -1; }
+.fields .opt { font-weight: 400; }
+.build-page { max-width: 640px; margin: 0 auto; padding-bottom: 48px; }
+.build-page .hero { padding-bottom: 20px; }
+.build-page .recorder { margin-top: 8px; }
 .hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .stage {
