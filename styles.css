@@ -167,3 +167,5 @@ details p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; }
 
 footer { border-top: 1px solid var(--line); padding: 22px 20px 40px; font-size: 13px; color: var(--muted); }
 footer p { margin: 4px 0; }
+
+#shrinkBtn { margin-bottom: 12px; }

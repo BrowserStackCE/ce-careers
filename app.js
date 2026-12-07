@@ -13,8 +13,11 @@
     recBadge: $('recBadge'), timer: $('timer'), maxTime: $('maxTime'), maxMb: $('maxMb'),
     recordBtn: $('recordBtn'), stopBtn: $('stopBtn'), retakeBtn: $('retakeBtn'), fileInput: $('fileInput'),
     message: $('message'), progress: $('progress'), progressBar: $('progressBar'), sendBtn: $('sendBtn'),
-    done: $('done'), doneFormLink: $('doneFormLink')
+    done: $('done'), doneFormLink: $('doneFormLink'), shrinkBtn: $('shrinkBtn')
   };
+  var MAX_INPUT_BYTES = 1024 * 1024 * 1024; // files bigger than this are not worth shrinking in a browser
+  var pendingLarge = null; // { file, seconds } waiting for the candidate to click "Make it smaller"
+
 
   var stream = null;
   var recorder = null;
@@ -273,11 +276,13 @@
       say('That file is not a video. Please choose a video file.', 'error');
       return;
     }
-    if (file.size > MAX_BYTES) {
+    if (file.size > MAX_INPUT_BYTES || (file.size > MAX_BYTES && !canShrink())) {
       say('That file is ' + (file.size / 1048576).toFixed(0) + ' MB. Please keep it under ' + (cfg.MAX_UPLOAD_MB || 30) +
         ' MB: record a shorter video, or record it on this page instead.', 'error');
       return;
     }
+    pendingLarge = null;
+    show(els.shrinkBtn, false);
     if (recorder && recorder.state !== 'inactive') stopRecording();
     stopCamera();
 
@@ -305,15 +310,153 @@
         say('That video is ' + clock(seconds) + ' long. Please keep it to ' + clock(MAX_SECONDS) + ' or less.', 'error');
         return;
       }
-      video = { blob: file, mimeType: file.type, seconds: Math.round(seconds), source: 'uploaded' };
-      show(els.stageEmpty, false);
-      show(els.recordBtn, false);
-      show(els.retakeBtn, canRecord());
-      showPlayback(file);
-      say('Watch your video. If you are happy with it, send it below.', 'info');
-      refreshSend();
+      if (file.size > MAX_BYTES) {
+        // Too big to send as it is: offer to shrink it here. The click lets the page play the sound it records.
+        pendingLarge = { file: file, seconds: seconds };
+        video = null;
+        refreshSend();
+        show(els.shrinkBtn, true);
+        say('This video is ' + (file.size / 1048576).toFixed(0) + ' MB, too large to send as it is. ' +
+          'We can make it smaller here: it takes about ' + clock(seconds || 60) + ', so keep this tab open.', 'info');
+        return;
+      }
+      useUploaded(file, seconds, '');
     }
   });
+
+  els.shrinkBtn.addEventListener('click', function () {
+    if (!pendingLarge || sending) return;
+    var job = pendingLarge;
+    pendingLarge = null;
+    show(els.shrinkBtn, false);
+    sending = true; // blocks Send and a second shrink while this runs
+    refreshSend();
+    show(els.progress, true);
+    els.progress.classList.remove('indeterminate');
+    els.progressBar.style.width = '0%';
+    say('Making your video smaller… 0%', 'info');
+    shrinkVideo(job.file, job.seconds, function (fraction) {
+      var pct = Math.min(99, Math.round(fraction * 100));
+      els.progressBar.style.width = pct + '%';
+      say('Making your video smaller… ' + pct + '%', 'info');
+    }).then(function (blob) {
+      sending = false;
+      show(els.progress, false);
+      if (blob.size > MAX_BYTES) {
+        say('Even after shrinking, the video is ' + (blob.size / 1048576).toFixed(0) + ' MB. Please record a shorter one on this page.', 'error');
+        refreshSend();
+        return;
+      }
+      useUploaded(blob, job.seconds, 'Done: your video is now ' + (blob.size / 1048576).toFixed(1) + ' MB. ');
+    }).catch(function (err) {
+      console.error(err);
+      sending = false;
+      show(els.progress, false);
+      refreshSend();
+      say('We could not shrink this video in your browser. Please record it on this page instead, or upload a file under ' +
+        (cfg.MAX_UPLOAD_MB || 30) + ' MB.', 'error');
+    });
+  });
+
+  function useUploaded(blob, seconds, prefix) {
+    video = { blob: blob, mimeType: blob.type, seconds: Math.round(seconds), source: 'uploaded' };
+    show(els.stageEmpty, false);
+    show(els.recordBtn, false);
+    show(els.retakeBtn, canRecord());
+    showPlayback(blob);
+    say(prefix + 'Watch your video. If you are happy with it, send it below.', 'info');
+    refreshSend();
+  }
+
+  function canShrink() {
+    return !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream &&
+      (window.AudioContext || window.webkitAudioContext));
+  }
+
+  /**
+   * Re-records a large uploaded video at up to 1280 px wide and about 1.2 Mbps by playing it once,
+   * hidden, into a canvas and a MediaRecorder. Takes as long as the video. The sound goes through
+   * Web Audio straight into the recording, so nothing plays out loud.
+   */
+  function shrinkVideo(file, seconds, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var src = document.createElement('video');
+      src.playsInline = true;
+      src.preload = 'auto';
+      src.src = URL.createObjectURL(file);
+
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC();
+      var canvas = document.createElement('canvas');
+      var g = canvas.getContext('2d');
+      var rec = null, parts = [], drawing = false, lastTime = -1, stalledSince = Date.now(), watchdog = null;
+
+      function cleanup() {
+        drawing = false;
+        clearInterval(watchdog);
+        try { src.pause(); } catch (e) {}
+        URL.revokeObjectURL(src.src);
+        try { ctx.close(); } catch (e) {}
+      }
+      function fail(err) { cleanup(); reject(err || new Error('shrink failed')); }
+
+      src.onerror = function () { fail(new Error('could not read the file')); };
+      src.onloadedmetadata = function () {
+        var w = src.videoWidth || 1280, h = src.videoHeight || 720;
+        var scale = Math.min(1, 1280 / Math.max(w, h));
+        canvas.width = Math.round(w * scale / 2) * 2;
+        canvas.height = Math.round(h * scale / 2) * 2;
+
+        var out = canvas.captureStream(30);
+        try {
+          var dest = ctx.createMediaStreamDestination();
+          ctx.createMediaElementSource(src).connect(dest);
+          dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+        } catch (e) { /* no sound track: send the picture only */ }
+
+        var options = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 };
+        var type = pickMimeType();
+        if (type) options.mimeType = type;
+        try { rec = new MediaRecorder(out, options); } catch (e) { return fail(e); }
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          var blob = new Blob(parts, { type: rec.mimeType || type || 'video/webm' });
+          cleanup();
+          if (!blob.size) return reject(new Error('empty result'));
+          resolve(blob);
+        };
+
+        function draw() {
+          if (!drawing) return;
+          g.drawImage(src, 0, 0, canvas.width, canvas.height);
+          if (src.requestVideoFrameCallback) src.requestVideoFrameCallback(draw);
+          else requestAnimationFrame(draw);
+        }
+
+        src.onended = function () { if (rec.state !== 'inactive') rec.stop(); };
+        src.ontimeupdate = function () {
+          var d = isFinite(src.duration) && src.duration ? src.duration : (seconds || 1);
+          onProgress(src.currentTime / d);
+        };
+        // If playback stops moving for 20 seconds (e.g. the tab was hidden too long), give up.
+        watchdog = setInterval(function () {
+          if (src.currentTime !== lastTime) { lastTime = src.currentTime; stalledSince = Date.now(); return; }
+          if (Date.now() - stalledSince > 20000) {
+            if (rec.state !== 'inactive') { rec.onstop = null; rec.stop(); }
+            fail(new Error('playback stalled'));
+          }
+        }, 2000);
+
+        ctx.resume().then(function () {
+          return src.play();
+        }).then(function () {
+          drawing = true;
+          draw();
+          rec.start(1000);
+        }).catch(fail);
+      };
+    });
+  }
 
   // ---------- Send ----------
   els.form.addEventListener('submit', function (e) {
