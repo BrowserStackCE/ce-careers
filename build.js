@@ -37,7 +37,7 @@
 
     if (name.length < 2) return show('Please enter your name.', 'error');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show('Please enter a valid email address.', 'error');
-    if (!isWebLink(appUrl)) return show('That does not look like a web link. Please paste the address of your live app, e.g. https://myapp.vercel.app', 'error');
+    if (!isWebLink(appUrl)) return show('That does not look like a web link. Please paste the address of your app, e.g. https://myapp.vercel.app or http://localhost:3000', 'error');
     if (codeUrl && !isWebLink(codeUrl)) return show('Please enter the full link to your code, or leave it empty.', 'error');
 
     show('Sending…', 'info');

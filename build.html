@@ -34,10 +34,10 @@
             <input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
           </label>
           <label class="full">Link to your live app
-            <input id="appUrl" name="appUrl" type="url" inputmode="url" placeholder="https://" required maxlength="500">
+            <input id="appUrl" name="appUrl" type="url" inputmode="url" placeholder="http(s)://" required maxlength="500">
           </label>
           <label class="full"><span>Link to your code <span class="opt">(optional, e.g. GitHub)</span></span>
-            <input id="codeUrl" name="codeUrl" type="url" inputmode="url" placeholder="https://" maxlength="500">
+            <input id="codeUrl" name="codeUrl" type="url" inputmode="url" placeholder="http(s)://" maxlength="500">
           </label>
           <label class="full"><span>Anything we should know? <span class="opt">(optional)</span></span>
             <textarea id="notes" name="notes" maxlength="1500" placeholder="For example: a test login, or what you would build next."></textarea>
@@ -46,7 +46,7 @@
           <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>
         </div>
 
-        <p class="alt">Make sure the app opens for anyone with the link, without signing in to your account.</p>
+        <p class="alt">Make sure the app opens for anyone with the link, without signing in to your account. If it only runs on your computer, give its local address (for example http://localhost:3000) and the link to your code.</p>
 
         <div class="message" id="message" role="status" aria-live="polite"></div>
         <div class="progress indeterminate" id="progress" hidden><div></div></div>
@@ -64,6 +64,6 @@
 </div>
 
 <script src="config.js?v=2"></script>
-<script src="build.js?v=2"></script>
+<script src="build.js?v=3"></script>
 </body>
 </html>
