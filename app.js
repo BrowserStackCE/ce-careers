@@ -481,7 +481,9 @@
     reader.onerror = function () { failed('We could not read your video. Please record it again.'); };
     reader.onload = function () {
       var dataUrl = String(reader.result || '');
+      var uploadId = newUploadId();
       var payload = JSON.stringify({
+        uploadId: uploadId,
         name: name,
         email: email,
         consent: true,
@@ -493,12 +495,46 @@
         thumb: makeThumb(video.seconds),
         data: dataUrl.slice(dataUrl.indexOf(',') + 1)
       });
-      upload(payload, email);
+      upload(payload, email, uploadId);
     };
     reader.readAsDataURL(video.blob);
   });
 
-  function upload(payload, email) {
+  // A random ID for this upload. If the connection drops before our answer arrives, the page asks the
+  // server whether this ID was saved (see checkArrival below). Only this browser knows it.
+  function newUploadId() {
+    var bytes = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(bytes);
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+
+  // Asks the server, a few times over about two minutes, whether the upload arrived. A large upload can
+  // still be saving when the connection drops, so a "no" is retried before we tell the candidate.
+  function checkArrival(uploadId, email, otherwise) {
+    var waits = [0, 10000, 20000, 30000, 60000];
+    var attempt = 0;
+    say('Checking whether your video reached us… please keep this page open.', 'info');
+    function next() {
+      if (attempt >= waits.length) { failed(otherwise); return; }
+      setTimeout(function () {
+        attempt++;
+        fetch(cfg.APPS_SCRIPT_URL + '?upload=' + encodeURIComponent(uploadId), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.received) {
+              els.progressBar.style.width = '100%';
+              succeeded(email);
+            } else {
+              next();
+            }
+          })
+          .catch(next);
+      }, waits[attempt]);
+    }
+    next();
+  }
+
+  function upload(payload, email, uploadId) {
     var xhr = new XMLHttpRequest();
     xhr.open('POST', cfg.APPS_SCRIPT_URL);
     // Apps Script cannot answer a CORS preflight, so this must stay a "simple" request:
@@ -515,11 +551,15 @@
       if (xhr.status === 200 && res && res.ok) {
         els.progressBar.style.width = '100%';
         succeeded(email);
+      } else if (res && res.error) {
+        failed(res.error); // our own answer, e.g. "already have a video": no need to check
       } else {
-        failed((res && res.error) || 'Your video did not reach us. Please try again.');
+        checkArrival(uploadId, email, 'Your video did not reach us. Please try again.');
       }
     };
-    xhr.onerror = function () { failed('Your video did not reach us. Check your internet connection and try again.'); };
+    xhr.onerror = function () {
+      checkArrival(uploadId, email, 'Your video did not reach us. Check your internet connection and try again.');
+    };
     xhr.ontimeout = xhr.onerror;
     xhr.timeout = 10 * 60 * 1000;
     xhr.send(payload);
